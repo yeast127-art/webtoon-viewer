@@ -34,6 +34,8 @@
   let cutQueue = []; // [{ id, file, name, width, height, size, thumbUrl }]
   let dragSrcIndex = null;
   let publishedEpisodes = [];
+  const recentPublishedMap = new Map(); // slug -> ep entry
+  const recentDeletedSet = new Set();   // slug
 
   // =========================================================
   // 유틸리티 & 토스트
@@ -562,11 +564,16 @@
   }
 
   async function ghApiRequest(path, method = 'GET', bodyObj = null) {
+    const finalPath = method === 'GET'
+      ? `${path}${path.includes('?') ? '&' : '?'}_ts=${Date.now()}`
+      : path;
+
     if (localBridgeActive) {
       const res = await fetch('/api/gh-proxy', {
         method: 'POST',
+        cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path, method, body: bodyObj })
+        body: JSON.stringify({ path: finalPath, method, body: bodyObj })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -580,9 +587,10 @@
       throw new Error('먼저 상단 [GitHub 업로드 토큰 설정]에서 토큰을 1회 등록해 주세요.');
     }
 
-    const url = path.startsWith('http') ? path : `https://api.github.com${path}`;
+    const url = finalPath.startsWith('http') ? finalPath : `https://api.github.com${finalPath}`;
     const res = await fetch(url, {
       method,
+      cache: 'no-store',
       headers: {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${sessionGhToken}`,
@@ -1382,7 +1390,12 @@
       $('btn-open-result-url').href = permanentUrl;
       $('publish-result-card').hidden = false;
 
-      // 다음 회차를 위해 새 슬러그 준비 & 목록 갱신
+      // 다음 회차를 위해 새 슬러그 준비 & 목록 갱신 (캐시 우회 세션 메모리 즉시 반영)
+      const newEpRecord = filteredEps.find((e) => e.slug === slug);
+      if (newEpRecord) {
+        recentDeletedSet.delete(slug);
+        recentPublishedMap.set(slug, newEpRecord);
+      }
       $('input-slug').value = generateSlug();
       refreshSlugPreview();
       publishedEpisodes = filteredEps;
@@ -1400,24 +1413,73 @@
   // =========================================================
   // 업로드된 회차 목록 조회 및 삭제
   // =========================================================
+  function mergeWithSessionChanges(idxObj) {
+    const baseList = Array.isArray(idxObj?.episodes) ? [...idxObj.episodes] : [];
+    const filtered = baseList.filter((ep) => !recentDeletedSet.has(ep.slug));
+    for (const [slug, rec] of recentPublishedMap.entries()) {
+      if (!filtered.some((e) => e.slug === slug)) {
+        filtered.unshift(rec);
+      }
+    }
+    return {
+      updatedAt: idxObj?.updatedAt || new Date().toISOString(),
+      episodes: filtered
+    };
+  }
+
   async function fetchLatestIndexFromApiOrRaw() {
+    // 1) 인증 상태: 최신 커밋 SHA 기준으로 조회해 GitHub 60초 브랜치 캐시를 완전히 우회
     if (localBridgeActive || sessionGhToken) {
       try {
-        const fileRes = await ghApiRequest(`/repos/${siteConfig.owner}/${siteConfig.repo}/contents/episodes/index.json?ref=${siteConfig.branch}`);
+        const refData = await ghApiRequest(`/repos/${siteConfig.owner}/${siteConfig.repo}/git/ref/heads/${siteConfig.branch}`);
+        const headSha = refData?.object?.sha || siteConfig.branch;
+        const fileRes = await ghApiRequest(`/repos/${siteConfig.owner}/${siteConfig.repo}/contents/episodes/index.json?ref=${headSha}`);
         if (fileRes.content) {
           const jsonStr = new TextDecoder().decode(base64ToBytes(fileRes.content));
-          return JSON.parse(jsonStr);
+          return mergeWithSessionChanges(JSON.parse(jsonStr));
         }
       } catch {
         // fallback below
       }
     }
+
+    // 2) 비인증 상태(토큰 입력 전 스튜디오 진입): 공개 GitHub API + Raw + 로컬 중 가장 최신 updatedAt 선택
+    const bust = `_ts=${Date.now()}`;
+    const results = [];
+
     try {
-      const { data } = await fetchWithRawFallback('episodes/index.json', false);
-      return data;
-    } catch {
-      return { updatedAt: new Date().toISOString(), episodes: [] };
+      const pubApi = await fetch(
+        `https://api.github.com/repos/${siteConfig.owner}/${siteConfig.repo}/contents/episodes/index.json?ref=${siteConfig.branch}&${bust}`,
+        { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } }
+      );
+      if (pubApi.ok) {
+        const fileRes = await pubApi.json();
+        if (fileRes.content) {
+          const jsonStr = new TextDecoder().decode(base64ToBytes(fileRes.content));
+          results.push(JSON.parse(jsonStr));
+        }
+      }
+    } catch {}
+
+    for (const u of [`${RAW_BASE_URL}episodes/index.json?${bust}`, `./episodes/index.json?${bust}`]) {
+      try {
+        const r = await fetch(u, { cache: 'no-store' });
+        if (r.ok) results.push(await r.json());
+      } catch {}
     }
+
+    if (results.length) {
+      results.sort((a, b) => {
+        const countDiff = (b.episodes?.length || 0) - (a.episodes?.length || 0);
+        const tA = Date.parse(a.updatedAt || 0) || 0;
+        const tB = Date.parse(b.updatedAt || 0) || 0;
+        if (tB !== tA) return tB - tA;
+        return countDiff;
+      });
+      return mergeWithSessionChanges(results[0]);
+    }
+
+    return mergeWithSessionChanges({ updatedAt: new Date().toISOString(), episodes: [] });
   }
 
   async function loadEpisodeList() {
@@ -1510,6 +1572,8 @@
         sha: newCommit.sha
       });
 
+      recentPublishedMap.delete(ep.slug);
+      recentDeletedSet.add(ep.slug);
       publishedEpisodes = nextEps;
       renderEpisodeList();
       showToast('회차가 삭제되었습니다.');
