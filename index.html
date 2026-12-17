@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>웹툰 720 뷰어</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 상단 읽기 진행률 바 (열람 모드) -->
+  <div id="scroll-progress" class="scroll-progress" hidden>
+    <div id="scroll-progress-bar" class="scroll-progress-bar"></div>
+  </div>
+
+  <!-- =========================================================
+       1. 열람 전용 뷰어 모드 (?ep=... 접속 시 업로드 메뉴 완전 숨김)
+       ========================================================= -->
+  <main id="reader-root" class="reader-root" hidden>
+    <!-- 플로팅 상단 바 (스크롤/탭 시 자동 숨김·표시) -->
+    <header id="reader-header" class="reader-header">
+      <div class="reader-header-inner">
+        <div class="reader-titles">
+          <span id="reader-series" class="reader-series" hidden></span>
+          <h1 id="reader-title" class="reader-title">불러오는 중...</h1>
+        </div>
+        <div class="reader-actions">
+          <button id="btn-reader-theme" type="button" class="pill-btn" title="배경 색상 전환">
+            <span id="reader-theme-label">☀️ 라이트</span>
+          </button>
+          <button id="btn-reader-share" type="button" class="pill-btn accent" title="현재 회차 링크 복사">
+            🔗 링크 복사
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 회차 열람 PIN 잠금 화면 (PIN 설정된 회차일 때만 표시) -->
+    <section id="reader-pin-gate" class="pin-gate-wrap" hidden>
+      <div id="reader-pin-card" class="pin-card">
+        <div class="pin-lock-icon">🔒</div>
+        <h2 id="reader-pin-ep-title" class="pin-title">비공개 웹툰입니다</h2>
+        <p class="pin-desc">열람을 위해 전달받으신 PIN 번호를 입력해 주세요.</p>
+        <form id="reader-pin-form" class="pin-form" autocomplete="off">
+          <input
+            id="reader-pin-input"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="12"
+            placeholder="PIN 번호 입력"
+            class="pin-input"
+            required
+          />
+          <div class="pin-keypad" data-target="reader-pin-input">
+            <button type="button" data-key="1">1</button>
+            <button type="button" data-key="2">2</button>
+            <button type="button" data-key="3">3</button>
+            <button type="button" data-key="4">4</button>
+            <button type="button" data-key="5">5</button>
+            <button type="button" data-key="6">6</button>
+            <button type="button" data-key="7">7</button>
+            <button type="button" data-key="8">8</button>
+            <button type="button" data-key="9">9</button>
+            <button type="button" data-key="clear" class="sub">초기화</button>
+            <button type="button" data-key="0">0</button>
+            <button type="button" data-key="back" class="sub">⌫</button>
+          </div>
+          <p id="reader-pin-error" class="pin-error" hidden></p>
+          <button id="btn-reader-pin-submit" type="submit" class="primary-btn full">열람하기</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 로딩 / 에러 상태 -->
+    <div id="reader-status" class="reader-status">
+      <div class="spinner"></div>
+      <p id="reader-status-text">웹툰을 불러오는 중입니다...</p>
+    </div>
+
+    <!-- 가로 720px 여백 0px 밀착 웹툰 캔버스 -->
+    <article id="webtoon-stage" class="webtoon-stage" aria-label="웹툰 본문"></article>
+
+    <!-- 하단 완독 카드 -->
+    <footer id="reader-footer" class="reader-footer" hidden>
+      <div class="reader-footer-inner">
+        <p id="reader-footer-title" class="footer-ep-title"></p>
+        <p id="reader-footer-meta" class="footer-ep-meta"></p>
+        <div class="footer-btn-row">
+          <button id="btn-scroll-top" type="button" class="pill-btn">↑ 맨 위로</button>
+          <button id="btn-footer-share" type="button" class="pill-btn accent">🔗 영구 링크 복사</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 우하단 플로팅 맨 위로 버튼 -->
+    <button id="fab-top" type="button" class="fab-top" hidden aria-label="맨 위로 이동">↑</button>
+  </main>
+
+  <!-- =========================================================
+       2. 관리자 업로드 & 회차 관리 스튜디오 (루트 URL 접속 시)
+       ========================================================= -->
+  <div id="studio-root" class="studio-root" hidden>
+    <!-- 관리자 PIN 잠금 게이트 -->
+    <section id="studio-pin-gate" class="pin-gate-wrap">
+      <div id="studio-pin-card" class="pin-card">
+        <div class="pin-lock-icon">🛡️</div>
+        <h1 class="pin-title">웹툰 720 업로더 잠금</h1>
+        <p class="pin-desc">관리자 PIN 번호를 입력하면 업로드 및 회차 관리가 열립니다.</p>
+        <form id="studio-pin-form" class="pin-form" autocomplete="off">
+          <input
+            id="studio-pin-input"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="12"
+            placeholder="관리자 PIN 입력"
+            class="pin-input"
+            required
+          />
+          <div class="pin-keypad" data-target="studio-pin-input">
+            <button type="button" data-key="1">1</button>
+            <button type="button" data-key="2">2</button>
+            <button type="button" data-key="3">3</button>
+            <button type="button" data-key="4">4</button>
+            <button type="button" data-key="5">5</button>
+            <button type="button" data-key="6">6</button>
+            <button type="button" data-key="7">7</button>
+            <button type="button" data-key="8">8</button>
+            <button type="button" data-key="9">9</button>
+            <button type="button" data-key="clear" class="sub">초기화</button>
+            <button type="button" data-key="0">0</button>
+            <button type="button" data-key="back" class="sub">⌫</button>
+          </div>
+          <p id="studio-pin-error" class="pin-error" hidden></p>
+          <button id="btn-studio-pin-submit" type="submit" class="primary-btn full">스튜디오 열기</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 잠금 해제 후 표시되는 스튜디오 본문 -->
+    <div id="studio-app" class="studio-app" hidden>
+      <header class="studio-header">
+        <div class="studio-header-inner">
+          <div class="brand-group">
+            <span class="brand-badge">720PX STUDIO</span>
+            <h1 class="brand-title">웹툰 영구 링크 업로더</h1>
+          </div>
+          <div class="studio-header-tools">
+            <button id="btn-auth-status" type="button" class="status-chip">
+              <span id="auth-dot" class="status-dot"></span>
+              <span id="auth-label">연결 확인 중...</span>
+            </button>
+            <button id="btn-open-pin-change" type="button" class="ghost-btn">🔒 관리자 PIN 변경</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="studio-container">
+        <!-- 탭 네비게이션 -->
+        <nav class="studio-tabs" aria-label="스튜디오 메뉴">
+          <button type="button" class="tab-btn active" data-tab="upload">📤 새 웹툰 업로드</button>
+          <button type="button" class="tab-btn" data-tab="manage">🗂️ 업로드된 회차 · 링크 관리 <span id="ep-count-badge" class="count-badge">0</span></button>
+        </nav>
+
+        <!-- [탭 1] 새 웹툰 업로드 -->
+        <section id="tab-upload" class="tab-panel">
+          <!-- 업로드 완료 영구 링크 카드 -->
+          <div id="publish-result-card" class="result-card" hidden>
+            <div class="result-head">
+              <span class="result-icon">✅</span>
+              <div>
+                <h2 id="result-ep-title" class="result-title">영구 링크가 생성되었습니다!</h2>
+                <p id="result-ep-desc" class="result-sub">이 링크를 전달하면 상대방은 업로드 메뉴 없이 깔끔한 720px 뷰어로 감상합니다.</p>
+              </div>
+            </div>
+            <div class="share-url-box">
+              <input id="result-share-url" type="text" readonly class="share-url-input" />
+              <button id="btn-copy-result-url" type="button" class="primary-btn">🔗 영구 링크 복사</button>
+              <a id="btn-open-result-url" href="#" target="_blank" rel="noopener" class="ghost-btn">새 탭에서 열기 ↗</a>
+            </div>
+          </div>
+
+          <div class="panel-grid">
+            <!-- 좌측: 회차 정보 & 보안/리사이즈 설정 -->
+            <div class="card">
+              <h2 class="card-title">1. 회차 정보 및 PIN 설정</h2>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="input-series">작품명 <span class="opt">(선택)</span></label>
+                  <input id="input-series" type="text" placeholder="예: 고객님, 아직 듣고 계십니까?" />
+                </div>
+                <div class="field">
+                  <label for="input-title">회차 제목 <span class="req">*</span></label>
+                  <input id="input-title" type="text" placeholder="예: 제1화 — 어제 죽인 여자" required />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="input-slug">고유 링크 ID <span class="opt">(영문/숫자/하이픈)</span></label>
+                  <div class="input-with-btn">
+                    <input id="input-slug" type="text" placeholder="자동 생성됨 (예: ep01)" />
+                    <button id="btn-regen-slug" type="button" class="mini-btn">자동 생성</button>
+                  </div>
+                  <p id="slug-preview" class="field-hint"></p>
+                </div>
+
+                <div class="field">
+                  <label for="input-ep-pin">🔒 열람 PIN 번호 <span class="opt">(선택 · 설정 시 이미지 암호화)</span></label>
+                  <input
+                    id="input-ep-pin"
+                    type="text"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    maxlength="12"
+                    placeholder="비워두면 링크만으로 즉시 열람 (예: 2580)"
+                  />
+                  <p class="field-hint">숫자 PIN 입력 시 AES-256 암호화되어 PIN을 아는 사람만 볼 수 있습니다.</p>
+                </div>
+              </div>
+
+              <hr class="divider" />
+
+              <h2 class="card-title">2. 가로 720px 규격 · 화질 옵션</h2>
+              <div class="field-row">
+                <div class="field">
+                  <label for="select-resize-mode">가로 폭 처리 방식</label>
+                  <select id="select-resize-mode">
+                    <option value="downscale720" selected>720px 초과 이미지를 가로 720px로 자동 축소 (권장)</option>
+                    <option value="exact720">모든 이미지를 가로 720px 정사이즈로 통일</option>
+                    <option value="original">원본 해상도 유지 (뷰어 화면 폭만 720px 고정)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="select-format">저장 포맷 (리사이즈/분할 시)</label>
+                  <select id="select-format">
+                    <option value="image/webp" selected>WebP 고화질 (권장 · 빠른 로딩, 품질 92%)</option>
+                    <option value="image/jpeg">JPG 고화질 (품질 92%)</option>
+                    <option value="image/png">PNG 무손실</option>
+                  </select>
+                </div>
+              </div>
+              <label class="checkbox-line">
+                <input id="chk-auto-slice" type="checkbox" checked />
+                <span>세로로 매우 긴 통원고(높이 4,000px 초과)를 여백 없이 자동 분할해 모바일 깨짐 방지</span>
+              </label>
+            </div>
+
+            <!-- 우측/하단: 드래그 앤 드롭 & 컷 정렬 -->
+            <div class="card">
+              <div class="card-head-flex">
+                <h2 class="card-title">3. 원고 이미지 업로드 <span id="cut-summary" class="cut-summary"></span></h2>
+                <div class="toolbar-btns">
+                  <button id="btn-sort-asc" type="button" class="mini-btn" disabled>파일명 순 정렬 (1→N)</button>
+                  <button id="btn-sort-desc" type="button" class="mini-btn" disabled>역순 정렬</button>
+                  <button id="btn-preview-720" type="button" class="mini-btn accent" disabled>👁️ 720px 미리보기</button>
+                  <button id="btn-clear-cuts" type="button" class="mini-btn danger" disabled>전체 비우기</button>
+                </div>
+              </div>
+
+              <div id="dropzone" class="dropzone" tabindex="0">
+                <input id="file-input" type="file" accept="image/*" multiple hidden />
+                <div class="dropzone-icon">🖼️</div>
+                <p class="dropzone-main">여기에 웹툰 이미지들을 드래그 앤 드롭하거나 클릭해 선택하세요</p>
+                <p class="dropzone-sub">PNG, JPG, WEBP 다중 선택 지원 · 파일명 숫자 순서(1, 2, ... 10) 자동 인식 · 드래그로 컷 순서 변경</p>
+              </div>
+
+              <ul id="cut-list" class="cut-list" aria-label="업로드 대기 컷 목록"></ul>
+
+              <!-- 업로드 진행 상태 -->
+              <div id="upload-progress-wrap" class="upload-progress-wrap" hidden>
+                <div class="progress-info">
+                  <span id="upload-progress-label">준비 중...</span>
+                  <span id="upload-progress-pct">0%</span>
+                </div>
+                <div class="progress-track">
+                  <div id="upload-progress-fill" class="progress-fill"></div>
+                </div>
+              </div>
+
+              <div class="submit-bar">
+                <button id="btn-publish" type="button" class="primary-btn large" disabled>
+                  🚀 업로드 및 영구 공유 링크 발급
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- [탭 2] 업로드된 회차 관리 -->
+        <section id="tab-manage" class="tab-panel" hidden>
+          <div class="card">
+            <div class="card-head-flex">
+              <h2 class="card-title">업로드된 회차 및 영구 링크 목록</h2>
+              <button id="btn-refresh-episodes" type="button" class="mini-btn">🔄 새로고침</button>
+            </div>
+            <div id="episode-list" class="episode-list">
+              <p class="empty-msg">아직 업로드된 회차가 없습니다.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       모달 1: 720px 실제 뷰어 미리보기 모달
+       ========================================================= -->
+  <div id="preview-modal" class="modal-backdrop" hidden>
+    <div class="preview-modal-box">
+      <div class="preview-modal-header">
+        <strong>가로 720px 밀착 뷰어 미리보기</strong>
+        <div class="reader-actions">
+          <button id="btn-preview-theme" type="button" class="mini-btn">☀️ 라이트 배경</button>
+          <button id="btn-close-preview" type="button" class="mini-btn">닫기 ✕</button>
+        </div>
+      </div>
+      <div id="preview-scroll-area" class="preview-scroll-area" data-theme="dark">
+        <div id="preview-stage" class="webtoon-stage"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       모달 2: GitHub 업로드 토큰 1회 연결 모달 (웹 직접 접속 시)
+       ========================================================= -->
+  <div id="token-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <h3 class="modal-title">🔑 GitHub 업로드 연결 설정</h3>
+      <p class="modal-desc">
+        웹 브라우저에서 직접 원고를 영구 저장소(<code>yeast127-art/webtoon-viewer</code>)에 업로드하려면 GitHub Personal Access Token을 1회 등록해 주세요.<br />
+        <strong>토큰은 현재 브라우저에만 관리자 PIN으로 암호화 저장</strong>되며 외부나 저장소에 절대 노출되지 않습니다.
+        <br /><span class="hint-accent">(PC 폴더의 <code>웹툰_업로더_실행.bat</code>으로 열면 토큰 입력 없이 자동 연결됩니다.)</span>
+      </p>
+      <div class="field">
+        <a
+          href="https://github.com/settings/tokens/new?scopes=repo&description=Webtoon+720+Uploader"
+          target="_blank"
+          rel="noopener"
+          class="helper-link"
+        >👉 여기를 눌러 GitHub 토큰 3초 발급 페이지 열기 (repo 권한 자동 체크됨) ↗</a>
+      </div>
+      <div class="field">
+        <label for="input-gh-token">발급받은 토큰 붙여넣기 (<code>ghp_...</code> 또는 <code>github_pat_...</code>)</label>
+        <input id="input-gh-token" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+      </div>
+      <p id="token-modal-msg" class="pin-error" hidden></p>
+      <div class="modal-actions">
+        <button id="btn-clear-token" type="button" class="ghost-btn danger">저장된 토큰 삭제</button>
+        <div class="spacer"></div>
+        <button id="btn-close-token" type="button" class="ghost-btn">닫기</button>
+        <button id="btn-save-token" type="button" class="primary-btn">연결 및 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       모달 3: 관리자 PIN 번호 변경 모달
+       ========================================================= -->
+  <div id="pin-change-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <h3 class="modal-title">🔒 관리자 PIN 번호 변경</h3>
+      <p class="modal-desc">
+        업로드 스튜디오 진입 시 사용하는 관리자 PIN 번호(숫자 4~12자리)를 변경합니다. 변경 즉시 온라인 저장소 보안 해시가 업데이트됩니다.
+      </p>
+      <div class="field">
+        <label for="input-new-admin-pin">새 관리자 PIN 번호 (숫자 4~12자리)</label>
+        <input id="input-new-admin-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="새 PIN 입력" />
+      </div>
+      <div class="field">
+        <label for="input-new-admin-pin2">새 관리자 PIN 번호 확인</label>
+        <input id="input-new-admin-pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="한 번 더 입력" />
+      </div>
+      <p id="pin-change-msg" class="pin-error" hidden></p>
+      <div class="modal-actions">
+        <div class="spacer"></div>
+        <button id="btn-close-pin-change" type="button" class="ghost-btn">취소</button>
+        <button id="btn-save-pin-change" type="button" class="primary-btn">PIN 변경 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "owner": "yeast127-art",
+  "repo": "webtoon-viewer",
+  "branch": "main",
+  "adminPinSalt": "98e5441ed895fa6e4e60e06018e6c1e0",
+  "adminPinIterations": 210000,
+  "adminPinHash": "7512f02f9b398f769f598ca2aa5e8d17de3b6d9942824b3aafcc3fd5f7280cfd"
+}
