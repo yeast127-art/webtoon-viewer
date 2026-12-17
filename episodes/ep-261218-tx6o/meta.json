@@ -1,0 +1,145 @@
+{
+  "slug": "ep-261218-tx6o",
+  "series": "고객님, 아직 듣고 계십니까?",
+  "title": "1화 - 어제 죽인 여자",
+  "createdAt": "2026-12-17T18:30:12.896Z",
+  "pinProtected": true,
+  "pinSalt": "9fbaf418c845b08d5a577e971861ed71",
+  "pinIterations": 150000,
+  "pinCheck": "HirI4dnoBp/7te6dFsUZJ5dtX8wHByp70JhJJDzdO3BqVKB+",
+  "cuts": [
+    {
+      "file": "001.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "002.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "003.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "004.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "005.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "006.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "007.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "008.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 2000,
+      "encrypted": true
+    },
+    {
+      "file": "009.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "010.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "011.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "012.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "013.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "014.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "015.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "016.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 2000,
+      "encrypted": true
+    },
+    {
+      "file": "017.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "018.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 4000,
+      "encrypted": true
+    },
+    {
+      "file": "019.enc",
+      "mime": "image/webp",
+      "width": 720,
+      "height": 1925,
+      "encrypted": true
+    }
+  ]
+}

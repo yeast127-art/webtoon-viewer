@@ -1,4 +1,35 @@
 {
-  "updatedAt": "2026-12-18T00:00:00Z",
-  "episodes": []
+  "updatedAt": "2026-12-17T18:30:12.896Z",
+  "episodes": [
+    {
+      "slug": "ep-261218-tx6o",
+      "series": "고객님, 아직 듣고 계십니까?",
+      "title": "1화 - 어제 죽인 여자",
+      "createdAt": "2026-12-17T18:30:12.896Z",
+      "cutCount": 19,
+      "pinProtected": true,
+      "files": [
+        "episodes/ep-261218-tx6o/001.enc",
+        "episodes/ep-261218-tx6o/002.enc",
+        "episodes/ep-261218-tx6o/003.enc",
+        "episodes/ep-261218-tx6o/004.enc",
+        "episodes/ep-261218-tx6o/005.enc",
+        "episodes/ep-261218-tx6o/006.enc",
+        "episodes/ep-261218-tx6o/007.enc",
+        "episodes/ep-261218-tx6o/008.enc",
+        "episodes/ep-261218-tx6o/009.enc",
+        "episodes/ep-261218-tx6o/010.enc",
+        "episodes/ep-261218-tx6o/011.enc",
+        "episodes/ep-261218-tx6o/012.enc",
+        "episodes/ep-261218-tx6o/013.enc",
+        "episodes/ep-261218-tx6o/014.enc",
+        "episodes/ep-261218-tx6o/015.enc",
+        "episodes/ep-261218-tx6o/016.enc",
+        "episodes/ep-261218-tx6o/017.enc",
+        "episodes/ep-261218-tx6o/018.enc",
+        "episodes/ep-261218-tx6o/019.enc",
+        "episodes/ep-261218-tx6o/meta.json"
+      ]
+    }
+  ]
 }
